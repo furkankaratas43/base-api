@@ -1,0 +1,22 @@
+import { z } from 'zod';
+
+export const registerSchema = z.object({
+    body: z.object({
+        email: z.email({ error: "Geçerli bir e-posta adresi giriniz."}),
+
+        password: z.string({ error: "Şifre zorunludur." })
+            .min(8, "Şifre en az 8 karakter olmalıdır.")
+            .max(32, "Şifre en fazla 32 karakter olabilir.")
+            .regex(/[A-Z]/, { message: "Şifre en az bir büyük harf içermelidir." })
+            .regex(/[a-z]/, { message: "Şifre en az bir küçük harf içermelidir." })
+            .regex(/[0-9]/, { message: "Şifre en az bir rakam içermelidir." })
+            .regex(/[^a-zA-Z0-9]/, { message: "Şifre en az bir özel karakter (örn: !@#$%^&*) içermelidir." })
+    })
+});
+
+export const loginSchema = z.object({
+    body: z.object({
+        email: z.email({error: "Geçerli bir e-posta adresi giriniz."}),
+        password: z.string().min(1, "Şifre alanı boş bırakılamaz.")
+    })
+});
