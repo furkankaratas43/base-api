@@ -1,0 +1,56 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ROL TABLOSU VE KULLANICI TABLOSU İÇİN BASİT BİR ÖRNEK
+// 1. ROLLERİ ENUM OLARAK TANIMLIYORUZ
+enum Role {
+  ADMIN // Sitenin sahibi, her şeyi yapabilir
+  EDITOR // Yazı yazabilir ve güncelleyebilir ama kullanıcıları silemez
+  USER // Standart okuyucu, sadece yorum yapabilir
+}
+
+// 2. KULLANICI TABLOSU
+model User {
+  id                     String    @id @default(uuid(7))
+  // --- TEMEL GİRİŞ BİLGİLERİ (Credentials) ---
+  email                  String    @unique
+  password               String
+  // --- KİŞİSEL PROFİL (Profile) ---
+  firstName              String? // Opsiyonel
+  lastName               String? // Opsiyonel
+  avatarUrl              String? // Profil fotoğrafının bulut (S3/Cloudinary) linki
+  bio                    String?   @db.Text // Uzun metinler için Text tipi
+  phoneNumber            String?
+  // --- GÜVENLİK VE OTURUM (Security & Auth) ---
+  refreshToken           String? // Çıkış yapıldığında silinecek (Daha önce kurduğumuz)
+  passwordResetToken     String?   @unique // "Şifremi Unuttum" linki için özel token
+  passwordResetExpires   DateTime? // Şifre sıfırlama linkinin son kullanma tarihi
+  // --- DOĞRULAMA (Verification) ---
+  isEmailVerified        Boolean   @default(false) // E-postasına giden linke tıkladı mı?
+  emailVerificationToken String?   @unique // Kayıt sonrası giden doğrulama kodu
+  // --- HESAP DURUMU VE AKTİVİTE (Status & Activity) ---
+  isActive               Boolean   @default(true) // Kullanıcıyı silmek yerine pasife almak için (Soft Delete / Ban)
+  lastLoginAt            DateTime? // Sisteme en son ne zaman girdi?
+  // --- KULLANICI TERCİHLERİ (Preferences) ---
+  language               String    @default("tr") // Dil tercihi (tr, en vb.)
+  timezone               String    @default("Europe/Istanbul") // Bildirimler ve tarih gösterimi için
+  // --- İLİŞKİLER (Relations) ---
+  role                   Role      @default(USER)
+  // posts                 Post[]  // İleride eklenebilecek diğer tablolarla ilişkiler
+  // --- SİSTEM BİLGİLERİ (Timestamps) ---
+  createdAt              DateTime  @default(now())
+  updatedAt              DateTime  @updatedAt
+
+  // --- VERİTABANI İNDEKSLERİ (Performans için) ---
+  // Çok sık arama (where) yapılan alanlara index eklemek sorguları inanılmaz hızlandırır.
+  @@index([id])
+  @@index([email])
+  @@index([passwordResetToken])
+  @@map("users")
+}
