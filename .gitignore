@@ -7,9 +7,10 @@ yarn-debug.log*
 yarn-error.log*
 /.pnp
 .pnp.js
-/.env
 
 .vscode/*
 .idea/*
 /logs
 /src/generated/prisma
+.env
+.env.test
