@@ -3,13 +3,11 @@ import { SendOptions, ApiErrorResponse } from '@/types/response.types'
 import { ApiError } from '@/utils/response/ApiError'
 import env from "@/config/env";
 
-const VERSION = env.apiVersion ?? 'v1'
-
 function buildBase(req: Request) {
     return {
         requestId: req.id,
         timestamp: new Date().toISOString(),
-        version: VERSION,
+        version: env.apiVersion,
     }
 }
 

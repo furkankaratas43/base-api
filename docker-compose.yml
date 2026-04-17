@@ -1,0 +1,56 @@
+version: '3.8'
+
+services:
+  # 1. API Uygulamamız
+  api:
+    build: .
+    container_name: base_api
+    ports:
+      - "3000:3000"
+    environment:
+      # Veritabanı ve Redis konteynerlerinin isimlerini kullanıyoruz (localhost yerine)
+      - DATABASE_URL=postgresql://user:password@postgres_db:5432/database?schema=public
+      - REDIS_HOST=redis_cache
+      - REDIS_PORT=6379
+      - NODE_ENV=production
+      # Diğer tüm JWT, SMTP ve S3 env değişkenlerinizi buraya veya bir .env dosyasına ekleyebilirsiniz.
+    depends_on:
+      postgres_db:
+        condition: service_healthy
+      redis_cache:
+        condition: service_started
+
+  # 2. PostgreSQL Veritabanı
+  postgres_db:
+    image: postgres:15-alpine
+    container_name: postgres_db
+    restart: always
+    environment:
+      - POSTGRES_USER=user
+      - POSTGRES_PASSWORD=password
+      - POSTGRES_DB=database
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    # Veritabanının tam olarak hazır olduğunu API'ye bildirmek için:
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d database"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  # 3. Redis Önbellek & Kuyruk Sistemi
+  redis_cache:
+    image: redis:7-alpine
+    container_name: redis_cache
+    restart: always
+    ports:
+      - "6379:6379"
+    volumes:
+      - redisdata:/data
+
+# Verilerin sunucu kapansa bile silinmemesi için Volume (Disk) tanımlamaları
+volumes:
+  pgdata:
+  redisdata:

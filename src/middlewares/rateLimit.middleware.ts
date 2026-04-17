@@ -1,22 +1,28 @@
-import { Errors } from "@/utils/response/errors";
-import rateLimit from "express-rate-limit";
+import rateLimit, { RateLimitExceededEventHandler } from 'express-rate-limit'
+import {responder} from "@/utils/response/responder";
+import {Errors} from "@/utils/response/errors";
 
-// 1. Genel Limitör (Tüm API için)
-const generalLimiter = rateLimit({
-    windowMs: 15 * 60 * 1000, // 15 dakika
+// Tüm limiterlar için ortak handler factory
+function buildHandler(retryAfterSeconds: number): RateLimitExceededEventHandler {
+    return (req, res) => {
+        responder.fail(res, Errors.rateLimitExceeded(retryAfterSeconds), req)
+    }
+}
+
+// 1. Genel limiter — tüm API
+export const generalLimiter = rateLimit({
+    windowMs: 15 * 60 * 1000,
     max: 100,
-    standardHeaders: "draft-8",
+    standardHeaders: 'draft-8',
     legacyHeaders: false,
-    message: Errors.rateLimitExceeded(15 * 60 * 1000)
-});
+    handler: buildHandler(15 * 60),
+})
 
-// 2. Hassas Rota Limitörü (Login/Register için)
-const authLimiter = rateLimit({
-    windowMs: 60 * 60 * 1000, // 1 Saat
+// 2. Auth limiter — login / register
+export const authLimiter = rateLimit({
+    windowMs: 60 * 60 * 1000,
     max: 5,
-    standardHeaders: true,
+    standardHeaders: 'draft-8',
     legacyHeaders: false,
-    message: Errors.rateLimitExceeded(60 * 60 * 1000)
-});
-
-export { generalLimiter, authLimiter };
+    handler: buildHandler(60 * 60),
+})

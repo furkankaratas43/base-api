@@ -3,6 +3,9 @@ import argon2 from "argon2";
 import env from "@/config/env";
 import jwt, {SignOptions} from "jsonwebtoken";
 import {Errors} from "@/utils/response/errors";
+import crypto from 'crypto';
+import {emailQueue} from "@/utils/queues/emailQueue";
+import formatDate from "@/utils/date";
 
 
 export const authService = {
@@ -13,11 +16,22 @@ export const authService = {
         }
 
         const hashedPassword = await argon2.hash(password);
+        const emailToken = crypto.randomBytes(32).toString('hex');
         const newUser = await prisma.user.create({
-            data: { email, password: hashedPassword, role: 'USER' }
+            data: {
+                email,
+                password: hashedPassword,
+                role: 'USER',
+                emailVerificationToken: emailToken
+            }
         });
 
-        const { password: _, refreshToken: __, ...userWithoutPassword } = newUser;
+        await emailQueue.add('SendVerificationMail', {
+            type: 'verification',
+            to: newUser.email,
+            token: emailToken
+        });
+        const { password: _, refreshToken: __, emailVerificationToken: ___, createdAt   :____, updatedAt: _____, ...userWithoutPassword } = newUser;
         return userWithoutPassword;
     },
 
@@ -40,10 +54,9 @@ export const authService = {
         // Refresh token'ı DB'ye kaydet
         await prisma.user.update({
             where: { id: loginUser.id },
-            data: { refreshToken }
+            data: { refreshToken, lastLoginAt: formatDate({format: "YYYY-MM-DDTHH:mm:ss.SSSZ", timezone: "Europe/Istanbul"}) },
         });
-
-        const { password: _, refreshToken: __, ...user } = loginUser;
+        const { password: _, refreshToken: __, emailVerificationToken: ___, createdAt   :____, updatedAt: _____, ...user } = loginUser;
 
         return { accessToken, refreshToken, user };
     },

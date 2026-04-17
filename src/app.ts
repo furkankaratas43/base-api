@@ -9,6 +9,8 @@ import { generalLimiter } from "@/middlewares/rateLimit.middleware";
 import {notFound} from "@/middlewares/notFound.middleware";
 import {errorHandler} from "@/middlewares/error.middleware";
 import routes from '@/routes';
+import swaggerUi from "swagger-ui-express";
+import { getOpenApiDocumentation } from '@/config/swagger';
 
 const app: Application = express();
 
@@ -24,6 +26,10 @@ app.use(generalLimiter);
 // Body parsing
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
+
+// Swagger UI
+const openApiDocument = getOpenApiDocumentation();
+app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(openApiDocument));
 
 // Routes
 app.use(config.apiPrefix, routes);
