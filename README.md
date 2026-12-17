@@ -252,8 +252,8 @@ Kapsanan alanlar: kayıt ve giriş, refresh token rotasyonu, çıkış, pasif he
 
 `.github/workflows/ci-cd.yml` iki iş içerir:
 
-- **`test`:** Her pull request'te ve `main` dalındaki her push'ta çalışır. PostgreSQL 15 ve Redis 7 servisleriyle bağımlılıkları kurar, Prisma client'ı üretir, migration'ları uygular, tip kontrolü yapar, derler ve testleri çalıştırır.
-- **`docker`:** Testler geçtikten sonra Docker imajını derler. `main` dalında ve `v*` etiketlerinde imajı `ghcr.io/<owner>/<repo>` adresine yayınlar (`latest`, commit özeti ve sürüm etiketleriyle). Pull request'lerde imaj yalnızca derlenir.
+- **`test`:** Her pull request'te ve `master` dalındaki her push'ta çalışır. PostgreSQL 15 ve Redis 7 servisleriyle bağımlılıkları kurar, Prisma client'ı üretir, migration'ları uygular, tip kontrolü yapar, derler ve testleri çalıştırır.
+- **`docker`:** Testler geçtikten sonra Docker imajını derler. `master` dalında ve `v*` etiketlerinde imajı `ghcr.io/<owner>/<repo>` adresine yayınlar (`latest`, commit özeti ve sürüm etiketleriyle). Pull request'lerde imaj yalnızca derlenir.
 
 Akış imajı yayınlar, sunucuya otomatik dağıtım yapmaz.
 
