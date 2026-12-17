@@ -5,7 +5,7 @@ import {logger} from "@/utils/logger/winston";
 export const redisClient = new Redis({
     host: env.redisHost,
     port: parseInt(env.redisPort,10),
-    // password: env.redisPass,
+    password: env.redisPass || undefined,
     maxRetriesPerRequest: null, // BullMQ için bu ayarın null olması zorunludur
 });
 

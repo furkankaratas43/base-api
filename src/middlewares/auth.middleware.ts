@@ -22,7 +22,7 @@ export const verifyToken = (req: AuthRequest, res: Response, next: NextFunction)
     const token = authHeader.split(' ')[1];
 
     try {
-        const decoded = jwt.verify(token, env.jwtAccessSecret) as IJwtPayload;
+        const decoded = jwt.verify(token, env.jwtAccessSecret, { algorithms: ['HS256'] }) as IJwtPayload;
 
         req.user = decoded;
 

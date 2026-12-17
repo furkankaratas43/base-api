@@ -2,6 +2,7 @@ import {prisma} from "@/utils/prisma";
 import {Errors} from "@/utils/response/errors";
 import {logger} from "@/utils/logger/winston";
 import argon2 from "argon2";
+import type { Role, Prisma } from "@/generated/prisma/client";
 
 
 export const userService = {
@@ -31,7 +32,7 @@ export const userService = {
         });
     },
 
-    async updateUser(userId: string, data: { email?: string; password?: string; role?: string }, requestId: string) {
+    async updateUser(userId: string, data: { email?: string; password?: string; role?: Role; isActive?: boolean }, requestId: string) {
         const existingUser = await prisma.user.findUnique({ where: { id: userId } });
         if (!existingUser) {
             throw Errors.notFound('Kullanıcı');
@@ -45,9 +46,17 @@ export const userService = {
             }
         }
 
-        const updateData: any = { ...data };
+        const updateData: Prisma.UserUpdateInput = {
+            ...(data.email !== undefined && { email: data.email }),
+            ...(data.role !== undefined && { role: data.role }),
+            ...(data.isActive !== undefined && { isActive: data.isActive }),
+        };
         if (data.password) {
             updateData.password = await argon2.hash(data.password);
+        }
+        // Şifre değişti veya hesap pasife alındıysa açık oturum sonlandırılır
+        if (data.password || data.isActive === false) {
+            updateData.refreshToken = null;
         }
 
         const updatedUser =await prisma.user.update({
@@ -58,7 +67,7 @@ export const userService = {
         logger.info({ message: 'Kullanıcı güncellendi', requestId, userId: userId })
 
         // 6. Güvenlik: Şifre ve Token'ı dışarı sızdırma
-        const { password: _, refreshToken: __, ...safeUser } = updatedUser;
+        const { password: _, refreshToken: __, emailVerificationToken: ___, passwordResetToken: ____, passwordResetExpires: _____, ...safeUser } = updatedUser;
 
         return safeUser;
     },

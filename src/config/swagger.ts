@@ -1,4 +1,5 @@
 import {OpenAPIRegistry, OpenApiGeneratorV3} from '@asteasolutions/zod-to-openapi';
+import config from '@/config/env';
 import { registerSchema } from '@/modules/auth/auth.schemas'; // Zod şemalarını buraya ekleyeceğiz
 
 
@@ -71,6 +72,6 @@ export const getOpenApiDocumentation = () => {
             version: '1.0.0',
             description: 'Senior seviye Node.js & TypeScript Boilerplate Dokümantasyonu',
         },
-        servers: [{ url: "http://localhost:3001" }],
+        servers: [{ url: config.publicUrl }],
     });
 };

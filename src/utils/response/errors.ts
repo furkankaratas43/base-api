@@ -52,6 +52,14 @@ export const Errors = {
         new ApiError(403, 'FORBIDDEN', 'Bu kaynağa erişim yetkiniz bulunmamaktadır.'),
 
     /*
+    * 403 - ACCOUNT_DISABLED
+    *
+    * Hesap pasife alındığında (isActive = false) giriş ve token yenileme engellenir.
+    */
+    accountDisabled: () =>
+        new ApiError(403, 'ACCOUNT_DISABLED', 'Hesabınız devre dışı bırakılmıştır.'),
+
+    /*
     * 404 - NOT_FOUND
     *
     * İstenen kaynağın sunucuda bulunamadığı durumlarda kullanılır. Örneğin, bir kullanıcı var olmayan bir ürünün detaylarına erişmeye çalıştığında veya yanlış bir URL'ye istek gönderildiğinde bu hata döndürülebilir.

@@ -24,6 +24,9 @@ const config = {
     redisHost: process.env.REDIS_HOST || '',
     redisPort: process.env.REDIS_PORT || '',
     redisPass: process.env.REDIS_PASS || '',
+    corsOrigins: (process.env.CORS_ORIGINS || 'http://localhost:3000').split(',').map((o) => o.trim()).filter(Boolean),
+    swaggerEnabled: process.env.ENABLE_SWAGGER ? process.env.ENABLE_SWAGGER === 'true' : process.env.NODE_ENV !== 'production',
+    publicUrl: process.env.PUBLIC_URL || `http://localhost:${process.env.PORT || '3000'}`,
     r2AccountId: process.env.R2_ACCOUNT_ID || '',
     r2AccessKeyId: process.env.R2_ACCESS_KEY_ID || '',
     r2SecretAccessKey: process.env.R2_SECRET_ACCESS_KEY || '',
@@ -43,6 +46,12 @@ if (config.isProd) {
     const missing = Object.entries(required).filter(([, v]) => !v).map(([k]) => k);
     if (missing.length > 0) {
         throw new Error(`Eksik ortam değişkenleri: ${missing.join(', ')}`);
+    }
+    if (config.jwtAccessSecret.length < 32 || config.jwtRefreshSecret.length < 32) {
+        throw new Error('JWT secret değerleri en az 32 karakter olmalıdır.');
+    }
+    if (config.jwtAccessSecret === config.jwtRefreshSecret) {
+        throw new Error('JWT_ACCESS_SECRET ve JWT_REFRESH_SECRET farklı olmalıdır.');
     }
 }
 

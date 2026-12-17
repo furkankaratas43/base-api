@@ -55,6 +55,7 @@ export type ErrorCode =
     | 'TOKEN_EXPIRED'
     | 'UNAUTHORIZED'
     | 'FORBIDDEN'
+    | 'ACCOUNT_DISABLED'
     | 'NOT_FOUND'
     | 'GONE'
     | 'CONFLICT'

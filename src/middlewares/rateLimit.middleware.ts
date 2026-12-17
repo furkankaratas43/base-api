@@ -18,7 +18,17 @@ export const generalLimiter = rateLimit({
     handler: buildHandler(15 * 60),
 })
 
-// 2. Auth limiter — login / register
+// 2a. Login limiter — yalnızca BAŞARISIZ denemeler sayılır (brute-force koruması)
+export const loginLimiter = rateLimit({
+    windowMs: 60 * 60 * 1000,
+    max: 5,
+    skipSuccessfulRequests: true,
+    standardHeaders: 'draft-8',
+    legacyHeaders: false,
+    handler: buildHandler(60 * 60),
+})
+
+// 2b. Auth limiter — register (toplu hesap açmayı sınırlar)
 export const authLimiter = rateLimit({
     windowMs: 60 * 60 * 1000,
     max: 5,

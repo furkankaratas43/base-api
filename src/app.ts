@@ -28,8 +28,11 @@ app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
 // Swagger UI
-const openApiDocument = getOpenApiDocumentation();
-app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(openApiDocument));
+// Production'da varsayılan olarak kapalıdır (ENABLE_SWAGGER=true ile açılır)
+if (config.swaggerEnabled) {
+    const openApiDocument = getOpenApiDocumentation();
+    app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(openApiDocument));
+}
 
 // Routes
 app.use(config.apiPrefix, routes);

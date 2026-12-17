@@ -3,7 +3,22 @@ import {authService} from "@/modules/auth/auth.service";
 import {responder} from "@/utils/response/responder";
 import env from "@/config/env";
 import {Errors} from "@/utils/response/errors";
+import {ApiError} from "@/utils/response/ApiError";
 
+
+const REFRESH_COOKIE = 'jwt';
+
+const refreshCookieOptions = {
+    httpOnly: true,
+    secure: env.isProd,
+    sameSite: 'strict',
+    path: `${env.apiPrefix}/auth`, // cookie yalnızca auth uçlarına gönderilir
+} as const;
+
+const setRefreshCookie = (res: Response, token: string) =>
+    res.cookie(REFRESH_COOKIE, token, { ...refreshCookieOptions, maxAge: 7 * 24 * 60 * 60 * 1000 }); // 7 gün
+
+const clearRefreshCookie = (res: Response) => res.clearCookie(REFRESH_COOKIE, refreshCookieOptions);
 
 export const authController = {
 
@@ -22,15 +37,10 @@ export const authController = {
             const { email, password } = req.body;
             const tokens = await authService.loginUser(email, password);
 
-            // Çerezi ayarla
-            res.cookie('jwt', tokens.refreshToken, {
-                httpOnly: true,
-                secure: env.isProd,
-                sameSite: 'strict',
-                maxAge: 7 * 24 * 60 * 60 * 1000 // 7 gün
-            });
+            // Refresh token yalnızca httpOnly cookie'de taşınır, response body'de dönmez
+            setRefreshCookie(res, tokens.refreshToken);
 
-            responder.send(res, { data: { accessToken: tokens.accessToken, refreshToken: tokens.refreshToken, tokenType: "Bearer", user: tokens.user } }, req);
+            responder.send(res, { data: { accessToken: tokens.accessToken, tokenType: "Bearer", user: tokens.user } }, req);
         } catch (error: any) {
             next(error);
         }
@@ -38,31 +48,30 @@ export const authController = {
 
     refresh: (async (req: Request, res:Response) => {
         try {
-            const refreshToken = req.cookies?.jwt;
+            const refreshToken = req.cookies?.[REFRESH_COOKIE];
             if (!refreshToken) {
                 responder.fail(res, Errors.unauthorized(), req);
                 return;
             }
-            const accessToken = await authService.refreshUserToken(refreshToken);
+            const tokens = await authService.refreshUserToken(refreshToken);
 
-            responder.send(res, { data: { accessToken } }, req);
+            // Rotasyon: yeni refresh token cookie'ye yazılır
+            setRefreshCookie(res, tokens.refreshToken);
+            responder.send(res, { data: { accessToken: tokens.accessToken, tokenType: "Bearer" } }, req);
         } catch (error) {
-            responder.fail(res, Errors.tokenExpired(), req);
+            clearRefreshCookie(res);
+            responder.fail(res, error instanceof ApiError ? error : Errors.tokenExpired(), req);
         }
     }),
 
     logout: (async (req: Request, res:Response, next: NextFunction) => {
         try {
-            const refreshToken = req.cookies?.jwt;
+            const refreshToken = req.cookies?.[REFRESH_COOKIE];
             if (refreshToken) {
                 await authService.logoutUser(refreshToken);
             }
 
-            res.clearCookie('jwt', {
-                httpOnly: true,
-                sameSite: 'strict',
-                secure: env.isProd
-            });
+            clearRefreshCookie(res);
 
             responder.noContent(res);
         } catch (error) {

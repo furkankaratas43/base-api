@@ -23,6 +23,9 @@ services:
       - SMTP_PASS=${SMTP_PASS:-}
       - EMAIL_FROM=${EMAIL_FROM:-}
       - FRONTEND_URL=${FRONTEND_URL:-}
+      - CORS_ORIGINS=${CORS_ORIGINS:-http://localhost:3000}
+      - ENABLE_SWAGGER=${ENABLE_SWAGGER:-false}
+      - PUBLIC_URL=${PUBLIC_URL:-http://localhost:3000}
       # Değerler docker-compose.yml ile aynı klasördeki .env dosyasından okunur.
     depends_on:
       postgres_db:

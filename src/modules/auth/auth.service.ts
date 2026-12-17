@@ -7,6 +7,23 @@ import crypto from 'crypto';
 import {emailQueue} from "@/utils/queues/emailQueue";
 import formatDate from "@/utils/date";
 
+const hashToken = (token: string) => crypto.createHash('sha256').update(token).digest('hex');
+
+function issueTokens(user: { id: string; role: string; email: string }) {
+    const payload = { id: user.id, role: user.role, email: user.email };
+    const accessToken = jwt.sign(payload, env.jwtAccessSecret, {
+        algorithm: 'HS256',
+        expiresIn: env.jwtAccessExpiresIn as SignOptions['expiresIn']
+    });
+    // jwtid: aynı saniyede üretilen iki refresh token'ın birbirinin aynısı olmasını engeller
+    const refreshToken = jwt.sign(payload, env.jwtRefreshSecret, {
+        algorithm: 'HS256',
+        expiresIn: env.jwtRefreshExpiresIn as SignOptions['expiresIn'],
+        jwtid: crypto.randomUUID()
+    });
+    return { accessToken, refreshToken };
+}
+
 
 export const authService = {
     async registerUser(email: string, password: string) {
@@ -31,7 +48,7 @@ export const authService = {
             to: newUser.email,
             token: emailToken
         });
-        const { password: _, refreshToken: __, emailVerificationToken: ___, createdAt   :____, updatedAt: _____, ...userWithoutPassword } = newUser;
+        const { password: _, refreshToken: __, emailVerificationToken: ___, passwordResetToken: ____, createdAt: _____, updatedAt: ______, ...userWithoutPassword } = newUser;
         return userWithoutPassword;
     },
 
@@ -40,50 +57,45 @@ export const authService = {
         if (!loginUser || !(await argon2.verify(loginUser.password, password))) {
             throw Errors.invalidCredentials();
         }
+        if (!loginUser.isActive) {
+            throw Errors.accountDisabled();
+        }
 
-        const payload = { id: loginUser.id, role: loginUser.role, email: loginUser.email };
+        const { accessToken, refreshToken } = issueTokens(loginUser);
 
-        // Token üretimi
-        const accessToken = jwt.sign(payload, env.jwtAccessSecret, {
-            expiresIn: env.jwtAccessExpiresIn as SignOptions['expiresIn']
-        });
-        const refreshToken = jwt.sign(payload, env.jwtRefreshSecret, {
-            expiresIn: env.jwtRefreshExpiresIn as SignOptions['expiresIn']
-        });
-
-        // Refresh token'ı DB'ye kaydet
+        // Refresh token'ın düz hali değil, SHA-256 özeti saklanır (DB sızarsa token kullanılamaz)
         await prisma.user.update({
             where: { id: loginUser.id },
-            data: { refreshToken, lastLoginAt: formatDate({format: "YYYY-MM-DDTHH:mm:ss.SSSZ", timezone: "Europe/Istanbul"}) },
+            data: { refreshToken: hashToken(refreshToken), lastLoginAt: formatDate({format: "YYYY-MM-DDTHH:mm:ss.SSSZ", timezone: "Europe/Istanbul"}) },
         });
-        const { password: _, refreshToken: __, emailVerificationToken: ___, createdAt   :____, updatedAt: _____, ...user } = loginUser;
+        const { password: _, refreshToken: __, emailVerificationToken: ___, passwordResetToken: ____, createdAt: _____, updatedAt: ______, ...user } = loginUser;
 
         return { accessToken, refreshToken, user };
     },
 
+    // Refresh token rotasyonu: her yenilemede yeni refresh token üretilir, eskisi geçersiz olur
     async refreshUserToken(refreshToken: string) {
-        const user = await prisma.user.findFirst({ where: { refreshToken } });
+        // İmza ve süre kontrolü (hata verirse controller 401 döner)
+        jwt.verify(refreshToken, env.jwtRefreshSecret, { algorithms: ['HS256'] });
+
+        const user = await prisma.user.findFirst({ where: { refreshToken: hashToken(refreshToken) } });
         if (!user) throw Errors.tokenExpired();
+        if (!user.isActive) throw Errors.accountDisabled();
 
-        // Token doğrulama (Eğer hata verirse try-catch'e düşer)
-        jwt.verify(refreshToken, env.jwtRefreshSecret);
-
-        const payload = { id: user.id, role: user.role, email: user.email };
-        const newAccessToken = jwt.sign(payload, env.jwtAccessSecret, {
-            expiresIn: env.jwtAccessExpiresIn as SignOptions['expiresIn']
+        const tokens = issueTokens(user);
+        await prisma.user.update({
+            where: { id: user.id },
+            data: { refreshToken: hashToken(tokens.refreshToken) },
         });
 
-        return newAccessToken;
+        return tokens;
     },
 
     // ÇIKIŞ YAPMA MANTIĞI
     async logoutUser(refreshToken: string) {
-        const user = await prisma.user.findFirst({ where: { refreshToken } });
-        if (user) {
-            await prisma.user.update({
-                where: { id: user.id },
-                data: { refreshToken: null }
-            });
-        }
+        await prisma.user.updateMany({
+            where: { refreshToken: hashToken(refreshToken) },
+            data: { refreshToken: null },
+        });
     }
 }

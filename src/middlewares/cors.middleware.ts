@@ -1,15 +1,15 @@
 import cors from "cors";
+import env from "@/config/env";
 
-const allowedOrigins = [
-    'http://localhost:3000' // Sadece geliştirme (development) ortamı için
-];
-const corsOptions = {
-    origin: function (origin:any, callback:any) {
-        if (!origin || allowedOrigins.indexOf(origin) !== -1) {
+// İzinli origin'ler CORS_ORIGINS env değişkeninden (virgülle ayrılmış) okunur
+const corsOptions: cors.CorsOptions = {
+    origin: function (origin, callback) {
+        // origin yoksa (Postman, sunucudan sunucuya istek) izin verilir
+        if (!origin || env.corsOrigins.includes(origin)) {
             callback(null, true);
         } else {
-            callback(new Error('CORS politikası gereği bu origin engellendi.'));
-            return;
+            // Hata fırlatmak yerine origin reddedilir; tarayıcı CORS başlığı göremez ve isteği engeller
+            callback(null, false);
         }
     },
     credentials: true,
