@@ -1,0 +1,11 @@
+node_modules
+dist
+logs
+.git
+.github
+.env
+.env.*
+!.env.example
+*.log
+dump.rdb
+tests
