@@ -2,8 +2,6 @@
 
 `base-api`, Express 5, TypeScript, Prisma ve PostgreSQL ile yazılmış bir REST API iskeletidir. Kimlik doğrulama, rol bazlı yetkilendirme, e-posta doğrulama, şifre sıfırlama, Redis önbelleği, e-posta kuyruğu, Swagger dokümantasyonu, e2e testler ve CI/CD akışı hazır gelir.
 
-Projenin ne yaptığını ve teknolojilerin neden seçildiğini anlatan genel tanıtım için `PROJE_TANITIMI.md` dosyasına bakabilirsin. Bu dosya geliştirici içindir: kurulum, komutlar ve çalışma şekli.
-
 ## İçindekiler
 
 - [Hızlı başlangıç](#hızlı-başlangıç)
