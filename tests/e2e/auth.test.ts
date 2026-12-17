@@ -13,7 +13,7 @@ describe('Auth API Testleri', () => {
                 .post('/api/auth/register')
                 .send({
                     email: 'test@ornek.com',
-                    password: 'GucluBirSifre123'
+                    password: 'GucluBirSifre123!'
                 });
 
             expect(response.status).toBe(201);

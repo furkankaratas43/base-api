@@ -13,7 +13,17 @@ services:
       - REDIS_HOST=redis_cache
       - REDIS_PORT=6379
       - NODE_ENV=production
-      # Diğer tüm JWT, SMTP ve S3 env değişkenlerinizi buraya veya bir .env dosyasına ekleyebilirsiniz.
+      - JWT_ACCESS_SECRET=${JWT_ACCESS_SECRET:?JWT_ACCESS_SECRET tanımlı olmalı}
+      - JWT_REFRESH_SECRET=${JWT_REFRESH_SECRET:?JWT_REFRESH_SECRET tanımlı olmalı}
+      - ACCESS_TOKEN_EXPIRES_IN=${ACCESS_TOKEN_EXPIRES_IN:-15m}
+      - REFRESH_TOKEN_EXPIRES_IN=${REFRESH_TOKEN_EXPIRES_IN:-7d}
+      - SMTP_HOST=${SMTP_HOST:-}
+      - SMTP_PORT=${SMTP_PORT:-}
+      - SMTP_USER=${SMTP_USER:-}
+      - SMTP_PASS=${SMTP_PASS:-}
+      - EMAIL_FROM=${EMAIL_FROM:-}
+      - FRONTEND_URL=${FRONTEND_URL:-}
+      # Değerler docker-compose.yml ile aynı klasördeki .env dosyasından okunur.
     depends_on:
       postgres_db:
         condition: service_healthy
@@ -35,7 +45,7 @@ services:
       - pgdata:/var/lib/postgresql/data
     # Veritabanının tam olarak hazır olduğunu API'ye bildirmek için:
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U postgres -d database"]
+      test: ["CMD-SHELL", "pg_isready -U user -d database"]
       interval: 5s
       timeout: 5s
       retries: 5

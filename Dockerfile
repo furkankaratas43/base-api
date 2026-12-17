@@ -9,7 +9,7 @@ WORKDIR /app
 # Sadece paket tanımlarını kopyala ve indir (Önbellekleme performansı için)
 COPY package*.json ./
 COPY prisma ./prisma/
-RUN npm install
+RUN npm install --legacy-peer-deps
 
 # Tüm kodu kopyala
 COPY . .
@@ -30,11 +30,12 @@ ENV NODE_ENV=production
 
 # Sadece çalışan bağımlılıkları yükle (dev dependencies olmadan)
 COPY package*.json ./
-RUN npm install --only=production
+RUN npm install --omit=dev --legacy-peer-deps
 
 # Derlenmiş kodları ve Prisma şemasını Builder'dan al
 COPY --from=builder /app/dist ./dist
 COPY --from=builder /app/prisma ./prisma
+COPY --from=builder /app/prisma.config.ts ./prisma.config.ts
 COPY --from=builder /app/node_modules/@prisma ./node_modules/@prisma
 
 # Uygulama portunu dışarı aç

@@ -12,7 +12,7 @@ describe('Kullanıcı (User) API Testleri', () => {
 
     beforeEach(async () => {
         const user = await prisma.user.create({
-            data: { email: 'profil@ornek.com', password: 'hashlenmis_sifre' }
+            data: { email: 'profil@ornek.com', password: 'hashlenmis_sifre', role: 'EDITOR' }
         });
 
         testKullaniciId = user.id;

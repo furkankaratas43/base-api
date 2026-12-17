@@ -31,4 +31,19 @@ const config = {
     r2PublicUrl: process.env.R2_PUBLIC_URL || '',
 } as const;
 
+// Canlıda boş secret ile sessizce açılmak yerine hemen hata ver
+if (config.isProd) {
+    const required = {
+        DATABASE_URL: config.databaseUrl,
+        JWT_ACCESS_SECRET: config.jwtAccessSecret,
+        JWT_REFRESH_SECRET: config.jwtRefreshSecret,
+        REDIS_HOST: config.redisHost,
+        REDIS_PORT: config.redisPort,
+    };
+    const missing = Object.entries(required).filter(([, v]) => !v).map(([k]) => k);
+    if (missing.length > 0) {
+        throw new Error(`Eksik ortam değişkenleri: ${missing.join(', ')}`);
+    }
+}
+
 export default config;
