@@ -9,6 +9,7 @@ import { generalLimiter } from "@/middlewares/rateLimit.middleware";
 import {notFound} from "@/middlewares/notFound.middleware";
 import {errorHandler} from "@/middlewares/error.middleware";
 import routes from '@/routes';
+import healthRoutes from '@/modules/main/health.routes';
 import swaggerUi from "swagger-ui-express";
 import { getOpenApiDocumentation } from '@/config/swagger';
 
@@ -17,6 +18,8 @@ const app: Application = express();
 // Security and logging middlewares
 app.set('trust proxy', 1);
 app.use(requestId)
+// Sağlık kontrolleri rate limit ve HTTP logunun dışında kalır: orkestratör sık aralıkla çağırır
+app.use(`${config.apiPrefix}/health`, healthRoutes)
 app.use(morganMiddleware)
 app.use(helmetMiddleware);
 app.use(corsMiddleware);

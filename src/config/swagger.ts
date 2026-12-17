@@ -63,6 +63,25 @@ registry.registerPath({
     },
 });
 
+registry.registerPath({
+    tags: ['Health'],
+    method: 'get',
+    path: '/api/health/live',
+    summary: 'Süreç ayakta mı (bağımlılıklara bakmaz)',
+    responses: { 200: { description: 'Süreç çalışıyor' } },
+});
+
+registry.registerPath({
+    tags: ['Health'],
+    method: 'get',
+    path: '/api/health',
+    summary: 'Veritabanı ve Redis dahil sistem sağlığı',
+    responses: {
+        200: { description: 'Tüm bağımlılıklar çalışıyor' },
+        503: { description: 'En az bir bağımlılık yanıt vermiyor (status: degraded)' },
+    },
+});
+
 // E-posta doğrulama ve şifre sıfırlama uçları
 const jsonBody = (schema: any) => ({ content: { 'application/json': { schema } } });
 

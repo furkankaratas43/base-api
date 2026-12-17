@@ -6,6 +6,8 @@ import {Errors} from "@/utils/response/errors";
 import crypto from 'crypto';
 import {emailQueue} from "@/utils/queues/emailQueue";
 import formatDate from "@/utils/date";
+import {logger} from "@/utils/logger/winston";
+import {withTimeout} from "@/utils/withTimeout";
 
 const hashToken = (token: string) => crypto.createHash('sha256').update(token).digest('hex');
 
@@ -16,6 +18,16 @@ const PASSWORD_RESET_TTL_MS = 60 * 60 * 1000;          // 1 saat
 function generateEmailToken(ttlMs: number) {
     const token = crypto.randomBytes(32).toString('hex');
     return { token, hash: hashToken(token), expires: new Date(Date.now() + ttlMs) };
+}
+
+// E-posta görevini kuyruğa ekler. Redis yanıt vermiyorsa istek asılı kalmasın ve kayıt/şifre sıfırlama
+// isteği 500 ile bitmesin diye hata loglanır; kullanıcı doğrulama e-postasını yeniden isteyebilir.
+async function enqueueEmail(name: string, data: { type: string; to: string; token: string }) {
+    try {
+        await withTimeout(emailQueue.add(name, data), env.emailEnqueueTimeoutMs, 'E-posta kuyruğuna ekleme');
+    } catch (error) {
+        logger.error(`E-posta kuyruğa eklenemedi (${name} -> ${data.to}): ${error instanceof Error ? error.message : error}`);
+    }
 }
 
 function issueTokens(user: { id: string; role: string; email: string }) {
@@ -53,7 +65,7 @@ export const authService = {
             }
         });
 
-        await emailQueue.add('SendVerificationMail', {
+        await enqueueEmail('SendVerificationMail', {
             type: 'verification',
             to: newUser.email,
             token: verification.token
@@ -132,7 +144,7 @@ export const authService = {
             where: { id: user.id },
             data: { emailVerificationToken: verification.hash, emailVerificationExpires: verification.expires },
         });
-        await emailQueue.add('SendVerificationMail', {
+        await enqueueEmail('SendVerificationMail', {
             type: 'verification',
             to: user.email,
             token: verification.token
@@ -149,7 +161,7 @@ export const authService = {
             where: { id: user.id },
             data: { passwordResetToken: reset.hash, passwordResetExpires: reset.expires },
         });
-        await emailQueue.add('SendPasswordResetMail', {
+        await enqueueEmail('SendPasswordResetMail', {
             type: 'reset-password',
             to: user.email,
             token: reset.token

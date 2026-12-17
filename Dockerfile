@@ -41,6 +41,10 @@ COPY --from=builder /app/node_modules/@prisma ./node_modules/@prisma
 # Uygulama portunu dışarı aç
 EXPOSE 3000
 
+# Süreç ayakta mı? (bağımlılıklara bakmaz; veritabanı kontrolü için /api/health kullanılır)
+HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --retries=3 \
+  CMD node -e "fetch('http://127.0.0.1:'+(process.env.PORT||3000)+(process.env.API_PREFIX||'/api')+'/health/live').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
+
 # Konteyner başlarken veritabanını güncelle ve uygulamayı başlat
 # (package.json içinde start:prod komutu tanımlayacağız)
 CMD ["npm", "run", "start:prod"]

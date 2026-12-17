@@ -1,6 +1,10 @@
 import { Request, Response, NextFunction } from 'express';
 import {redisClient} from "@/config/redis";
 import {logger} from "@/utils/logger/winston";
+import {withTimeout} from "@/utils/withTimeout";
+
+// Redis yanıt vermezse istek önbelleksiz devam eder, beklemez
+const CACHE_TIMEOUT_MS = 500;
 
 export const cache = (durationInSeconds: number) => {
     return async (req: Request, res: Response, next: NextFunction): Promise<void> => {
@@ -14,7 +18,7 @@ export const cache = (durationInSeconds: number) => {
 
         try {
             // 1. Redis'te bu veri var mı bak
-            const cachedData = await redisClient.get(key);
+            const cachedData = await withTimeout(redisClient.get(key), CACHE_TIMEOUT_MS, 'Redis okuma');
 
             if (cachedData) {
                 // Veri varsa, veritabanına (Controller'a) HİÇ GİTMEDEN anında yanıt dön!
@@ -32,7 +36,8 @@ export const cache = (durationInSeconds: number) => {
             // Controller veriyi gönderirken araya girip Redis'e kaydediyoruz
             res.json = (body: any) => {
                 // Veriyi Redis'e kaydet ve süresini ayarla (EX = saniye cinsinden)
-                redisClient.set(key, JSON.stringify(body), 'EX', durationInSeconds);
+                redisClient.set(key, JSON.stringify(body), 'EX', durationInSeconds)
+                    .catch((err) => logger.error(`Redis Cache yazma hatası: ${err}`));
 
                 // Kullanıcıya orijinal veriyi gönder
                 return originalJson(body);
@@ -41,6 +46,7 @@ export const cache = (durationInSeconds: number) => {
             next();
         } catch (error) {
             logger.error(`Redis Cache Hatası: ${error}`);
+            res.setHeader('X-Cache', 'BYPASS');
             next(); // Redis çökse bile uygulama çalışmaya devam etsin
         }
     };
