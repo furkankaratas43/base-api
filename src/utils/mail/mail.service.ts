@@ -11,27 +11,25 @@ const transporter = nodemailer.createTransport({
         user: env.smtpUser,
         pass: env.smtpPass,
     },
+    // SMTP sunucusu yanıt vermezse worker sonsuza kadar beklemesin; zaman aşımı hata sayılıp iş yeniden denenir
+    connectionTimeout: 10_000,
+    greetingTimeout: 10_000,
+    socketTimeout: 20_000,
 });
 
 export const mailService = {
 
     // Çekirdek Gönderme Fonksiyonu
+    // Hata durumunda istisna fırlatır: kuyruk (BullMQ) görevi yeniden deneyebilsin diye hata yutulmaz.
     async sendMail(to: string, subject: string, htmlContent: string) {
-        try {
-            const info = await transporter.sendMail({
-                from: `"Base API Mail Servisi" <${env.smtpFrom}>`,
-                to,
-                subject,
-                html: htmlContent,
-            });
+        const info = await transporter.sendMail({
+            from: `"Base API Mail Servisi" <${env.smtpFrom}>`,
+            to,
+            subject,
+            html: htmlContent,
+        });
 
-            logger.info(`E-posta gönderildi: ${info.messageId}`);
-            return true;
-        } catch (error) {
-            // E-posta gönderimi başarısız olursa uygulamayı çökertmemek için hatayı logluyoruz
-            logger.error(`E-posta gönderme hatası: ${error}`);
-            return false;
-        }
+        logger.info(`E-posta gönderildi: ${info.messageId}`);
     },
 
     // 1. Senaryo: E-posta Doğrulama Linki
@@ -47,7 +45,6 @@ export const mailService = {
             <p>Bu link 24 saat boyunca geçerlidir.</p>
         `;
 
-        // Beklemeden (await yapmadan) gönderebiliriz, böylece kullanıcıya anında yanıt döner
         await this.sendMail(to, "E-posta Adresinizi Doğrulayın", html);
     },
 
