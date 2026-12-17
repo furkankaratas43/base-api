@@ -1,6 +1,6 @@
 import {OpenAPIRegistry, OpenApiGeneratorV3} from '@asteasolutions/zod-to-openapi';
 import config from '@/config/env';
-import { registerSchema } from '@/modules/auth/auth.schemas'; // Zod şemalarını buraya ekleyeceğiz
+import { emailOnlySchema, loginSchema, resetPasswordSchema, verifyEmailSchema, registerSchema } from '@/modules/auth/auth.schemas'; // Zod şemalarını buraya ekleyeceğiz
 
 
 const registry = new OpenAPIRegistry();
@@ -60,6 +60,65 @@ registry.registerPath({
             },
         },
         400: { description: 'Geçersiz veri' },
+    },
+});
+
+// E-posta doğrulama ve şifre sıfırlama uçları
+const jsonBody = (schema: any) => ({ content: { 'application/json': { schema } } });
+
+registry.registerPath({
+    tags: ['Authentication'],
+    method: 'post',
+    path: '/api/auth/login',
+    summary: 'Giriş yapar; refresh token httpOnly cookie olarak set edilir',
+    request: { body: jsonBody(loginSchema.shape.body) },
+    responses: {
+        200: { description: 'Access token ve kullanıcı bilgisi döner' },
+        401: { description: 'E-posta veya şifre hatalı' },
+        403: { description: 'Hesap pasif veya e-posta doğrulanmamış' },
+        429: { description: 'Çok fazla başarısız deneme' },
+    },
+});
+
+registry.registerPath({
+    tags: ['Authentication'],
+    method: 'post',
+    path: '/api/auth/verify-email',
+    summary: 'E-postadaki token ile e-posta adresini doğrular',
+    request: { body: jsonBody(verifyEmailSchema.shape.body) },
+    responses: {
+        200: { description: 'E-posta doğrulandı' },
+        400: { description: 'Token geçersiz, kullanılmış veya süresi dolmuş' },
+    },
+});
+
+registry.registerPath({
+    tags: ['Authentication'],
+    method: 'post',
+    path: '/api/auth/resend-verification',
+    summary: 'Doğrulama e-postasını yeniden gönderir (hesap olup olmadığını belli etmez)',
+    request: { body: jsonBody(emailOnlySchema.shape.body) },
+    responses: { 202: { description: 'İstek alındı' } },
+});
+
+registry.registerPath({
+    tags: ['Authentication'],
+    method: 'post',
+    path: '/api/auth/forgot-password',
+    summary: 'Şifre sıfırlama bağlantısı gönderir (hesap olup olmadığını belli etmez)',
+    request: { body: jsonBody(emailOnlySchema.shape.body) },
+    responses: { 202: { description: 'İstek alındı' } },
+});
+
+registry.registerPath({
+    tags: ['Authentication'],
+    method: 'post',
+    path: '/api/auth/reset-password',
+    summary: 'Token ile yeni şifre belirler; açık oturumlar sonlandırılır',
+    request: { body: jsonBody(resetPasswordSchema.shape.body) },
+    responses: {
+        200: { description: 'Şifre güncellendi' },
+        400: { description: 'Token geçersiz/süresi dolmuş veya şifre kurallara uymuyor' },
     },
 });
 

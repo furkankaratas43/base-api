@@ -56,6 +56,8 @@ export type ErrorCode =
     | 'UNAUTHORIZED'
     | 'FORBIDDEN'
     | 'ACCOUNT_DISABLED'
+    | 'EMAIL_NOT_VERIFIED'
+    | 'INVALID_TOKEN'
     | 'NOT_FOUND'
     | 'GONE'
     | 'CONFLICT'

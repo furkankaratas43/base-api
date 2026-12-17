@@ -9,6 +9,15 @@ import formatDate from "@/utils/date";
 
 const hashToken = (token: string) => crypto.createHash('sha256').update(token).digest('hex');
 
+const EMAIL_VERIFICATION_TTL_MS = 24 * 60 * 60 * 1000; // 24 saat
+const PASSWORD_RESET_TTL_MS = 60 * 60 * 1000;          // 1 saat
+
+// E-postayla gönderilen token'ın düz hâli kullanıcıya gider, veritabanına yalnızca özeti yazılır
+function generateEmailToken(ttlMs: number) {
+    const token = crypto.randomBytes(32).toString('hex');
+    return { token, hash: hashToken(token), expires: new Date(Date.now() + ttlMs) };
+}
+
 function issueTokens(user: { id: string; role: string; email: string }) {
     const payload = { id: user.id, role: user.role, email: user.email };
     const accessToken = jwt.sign(payload, env.jwtAccessSecret, {
@@ -33,22 +42,23 @@ export const authService = {
         }
 
         const hashedPassword = await argon2.hash(password);
-        const emailToken = crypto.randomBytes(32).toString('hex');
+        const verification = generateEmailToken(EMAIL_VERIFICATION_TTL_MS);
         const newUser = await prisma.user.create({
             data: {
                 email,
                 password: hashedPassword,
                 role: 'USER',
-                emailVerificationToken: emailToken
+                emailVerificationToken: verification.hash,
+                emailVerificationExpires: verification.expires
             }
         });
 
         await emailQueue.add('SendVerificationMail', {
             type: 'verification',
             to: newUser.email,
-            token: emailToken
+            token: verification.token
         });
-        const { password: _, refreshToken: __, emailVerificationToken: ___, passwordResetToken: ____, createdAt: _____, updatedAt: ______, ...userWithoutPassword } = newUser;
+        const { password: _, refreshToken: __, emailVerificationToken: ___, emailVerificationExpires: _e, passwordResetToken: ____, createdAt: _____, updatedAt: ______, ...userWithoutPassword } = newUser;
         return userWithoutPassword;
     },
 
@@ -60,6 +70,9 @@ export const authService = {
         if (!loginUser.isActive) {
             throw Errors.accountDisabled();
         }
+        if (env.requireEmailVerification && !loginUser.isEmailVerified) {
+            throw Errors.emailNotVerified();
+        }
 
         const { accessToken, refreshToken } = issueTokens(loginUser);
 
@@ -68,7 +81,7 @@ export const authService = {
             where: { id: loginUser.id },
             data: { refreshToken: hashToken(refreshToken), lastLoginAt: formatDate({format: "YYYY-MM-DDTHH:mm:ss.SSSZ", timezone: "Europe/Istanbul"}) },
         });
-        const { password: _, refreshToken: __, emailVerificationToken: ___, passwordResetToken: ____, createdAt: _____, updatedAt: ______, ...user } = loginUser;
+        const { password: _, refreshToken: __, emailVerificationToken: ___, emailVerificationExpires: _e, passwordResetToken: ____, createdAt: _____, updatedAt: ______, ...user } = loginUser;
 
         return { accessToken, refreshToken, user };
     },
@@ -89,6 +102,77 @@ export const authService = {
         });
 
         return tokens;
+    },
+
+    // E-POSTA DOĞRULAMA
+    // updateMany tek sorguda hem kontrol hem güncelleme yapar; aynı token iki kez kullanılamaz
+    async verifyEmail(token: string) {
+        const result = await prisma.user.updateMany({
+            where: {
+                emailVerificationToken: hashToken(token),
+                emailVerificationExpires: { gt: new Date() },
+            },
+            data: {
+                isEmailVerified: true,
+                emailVerificationToken: null,
+                emailVerificationExpires: null,
+            },
+        });
+        if (result.count === 0) throw Errors.invalidToken();
+    },
+
+    // Doğrulama e-postasını yeniden gönder. Hesabın var olup olmadığı dışarıya sızdırılmaz:
+    // controller her durumda aynı yanıtı döner.
+    async resendVerification(email: string) {
+        const user = await prisma.user.findUnique({ where: { email } });
+        if (!user || user.isEmailVerified || !user.isActive) return;
+
+        const verification = generateEmailToken(EMAIL_VERIFICATION_TTL_MS);
+        await prisma.user.update({
+            where: { id: user.id },
+            data: { emailVerificationToken: verification.hash, emailVerificationExpires: verification.expires },
+        });
+        await emailQueue.add('SendVerificationMail', {
+            type: 'verification',
+            to: user.email,
+            token: verification.token
+        });
+    },
+
+    // ŞİFRE SIFIRLAMA: 1. adım. Hesap yoksa sessizce çıkılır (kullanıcı numaralandırmayı önler).
+    async forgotPassword(email: string) {
+        const user = await prisma.user.findUnique({ where: { email } });
+        if (!user || !user.isActive) return;
+
+        const reset = generateEmailToken(PASSWORD_RESET_TTL_MS);
+        await prisma.user.update({
+            where: { id: user.id },
+            data: { passwordResetToken: reset.hash, passwordResetExpires: reset.expires },
+        });
+        await emailQueue.add('SendPasswordResetMail', {
+            type: 'reset-password',
+            to: user.email,
+            token: reset.token
+        });
+    },
+
+    // ŞİFRE SIFIRLAMA: 2. adım. Başarılı olursa tüm açık oturumlar kapanır.
+    async resetPassword(token: string, newPassword: string) {
+        const hashedPassword = await argon2.hash(newPassword);
+        const result = await prisma.user.updateMany({
+            where: {
+                passwordResetToken: hashToken(token),
+                passwordResetExpires: { gt: new Date() },
+                isActive: true,
+            },
+            data: {
+                password: hashedPassword,
+                passwordResetToken: null,
+                passwordResetExpires: null,
+                refreshToken: null,
+            },
+        });
+        if (result.count === 0) throw Errors.invalidToken();
     },
 
     // ÇIKIŞ YAPMA MANTIĞI

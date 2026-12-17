@@ -60,6 +60,22 @@ export const Errors = {
         new ApiError(403, 'ACCOUNT_DISABLED', 'Hesabınız devre dışı bırakılmıştır.'),
 
     /*
+    * 403 - EMAIL_NOT_VERIFIED
+    *
+    * REQUIRE_EMAIL_VERIFICATION açıkken e-postasını doğrulamamış kullanıcı giriş yapmaya çalıştığında kullanılır.
+    */
+    emailNotVerified: () =>
+        new ApiError(403, 'EMAIL_NOT_VERIFIED', 'Giriş yapmadan önce e-posta adresinizi doğrulamanız gerekmektedir.'),
+
+    /*
+    * 400 - INVALID_TOKEN
+    *
+    * E-posta doğrulama veya şifre sıfırlama bağlantısındaki token geçersiz, kullanılmış ya da süresi dolmuşsa kullanılır.
+    */
+    invalidToken: () =>
+        new ApiError(400, 'INVALID_TOKEN', 'Bağlantı geçersiz veya süresi dolmuş.'),
+
+    /*
     * 404 - NOT_FOUND
     *
     * İstenen kaynağın sunucuda bulunamadığı durumlarda kullanılır. Örneğin, bir kullanıcı var olmayan bir ürünün detaylarına erişmeye çalıştığında veya yanlış bir URL'ye istek gönderildiğinde bu hata döndürülebilir.

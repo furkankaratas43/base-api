@@ -24,6 +24,7 @@ services:
       - EMAIL_FROM=${EMAIL_FROM:-}
       - FRONTEND_URL=${FRONTEND_URL:-}
       - CORS_ORIGINS=${CORS_ORIGINS:-http://localhost:3000}
+      - REQUIRE_EMAIL_VERIFICATION=${REQUIRE_EMAIL_VERIFICATION:-false}
       - ENABLE_SWAGGER=${ENABLE_SWAGGER:-false}
       - PUBLIC_URL=${PUBLIC_URL:-http://localhost:3000}
       # Değerler docker-compose.yml ile aynı klasördeki .env dosyasından okunur.

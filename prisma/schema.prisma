@@ -33,7 +33,8 @@ model User {
   passwordResetExpires   DateTime? // Şifre sıfırlama linkinin son kullanma tarihi
   // --- DOĞRULAMA (Verification) ---
   isEmailVerified        Boolean   @default(false) // E-postasına giden linke tıkladı mı?
-  emailVerificationToken String?   @unique // Kayıt sonrası giden doğrulama kodu
+  emailVerificationToken String?   @unique // Kayıt sonrası giden doğrulama kodunun SHA-256 özeti
+  emailVerificationExpires DateTime? // Doğrulama linkinin son kullanma tarihi
   // --- HESAP DURUMU VE AKTİVİTE (Status & Activity) ---
   isActive               Boolean   @default(true) // Kullanıcıyı silmek yerine pasife almak için (Soft Delete / Ban)
   lastLoginAt            DateTime? // Sisteme en son ne zaman girdi?

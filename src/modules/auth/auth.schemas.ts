@@ -26,3 +26,26 @@ export const loginSchema = z.object({
         password: z.string().min(1, "Şifre alanı boş bırakılamaz.")
     })
 });
+
+// E-postayla gelen token'lar 32 baytlık rastgele değerin hex hâlidir (64 karakter)
+const tokenSchema = z.string({ error: "Token zorunludur." })
+    .regex(/^[a-f0-9]{64}$/, "Geçersiz token.");
+
+export const verifyEmailSchema = z.object({
+    body: z.object({
+        token: tokenSchema
+    })
+});
+
+export const emailOnlySchema = z.object({
+    body: z.object({
+        email: z.email({ error: "Geçerli bir e-posta adresi giriniz." })
+    })
+});
+
+export const resetPasswordSchema = z.object({
+    body: z.object({
+        token: tokenSchema,
+        password: passwordSchema
+    })
+});

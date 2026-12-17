@@ -25,6 +25,7 @@ const config = {
     redisPort: process.env.REDIS_PORT || '',
     redisPass: process.env.REDIS_PASS || '',
     corsOrigins: (process.env.CORS_ORIGINS || 'http://localhost:3000').split(',').map((o) => o.trim()).filter(Boolean),
+    requireEmailVerification: process.env.REQUIRE_EMAIL_VERIFICATION === 'true',
     swaggerEnabled: process.env.ENABLE_SWAGGER ? process.env.ENABLE_SWAGGER === 'true' : process.env.NODE_ENV !== 'production',
     publicUrl: process.env.PUBLIC_URL || `http://localhost:${process.env.PORT || '3000'}`,
     r2AccountId: process.env.R2_ACCOUNT_ID || '',

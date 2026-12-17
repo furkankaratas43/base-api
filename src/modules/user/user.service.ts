@@ -67,7 +67,7 @@ export const userService = {
         logger.info({ message: 'Kullanıcı güncellendi', requestId, userId: userId })
 
         // 6. Güvenlik: Şifre ve Token'ı dışarı sızdırma
-        const { password: _, refreshToken: __, emailVerificationToken: ___, passwordResetToken: ____, passwordResetExpires: _____, ...safeUser } = updatedUser;
+        const { password: _, refreshToken: __, emailVerificationToken: ___, emailVerificationExpires: _e, passwordResetToken: ____, passwordResetExpires: _____, ...safeUser } = updatedUser;
 
         return safeUser;
     },

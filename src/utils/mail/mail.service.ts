@@ -44,6 +44,7 @@ export const mailService = {
             <a href="${verifyLink}" style="padding: 10px 20px; background-color: #4CAF50; color: white; text-decoration: none; border-radius: 5px;">E-postamı Doğrula</a>
             <p>Eğer butona tıklayamıyorsan şu linki tarayıcına yapıştırabilirsin:</p>
             <p>${verifyLink}</p>
+            <p>Bu link 24 saat boyunca geçerlidir.</p>
         `;
 
         // Beklemeden (await yapmadan) gönderebiliriz, böylece kullanıcıya anında yanıt döner

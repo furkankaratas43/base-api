@@ -36,3 +36,23 @@ export const authLimiter = rateLimit({
     legacyHeaders: false,
     handler: buildHandler(60 * 60),
 })
+
+// 3. E-posta tetikleyen uçlar (şifremi unuttum, doğrulama e-postasını yeniden gönder)
+// Her rota kendi sayacını kullanır; e-posta bombardımanını ve kötüye kullanımı sınırlar.
+export const createEmailLimiter = () => rateLimit({
+    windowMs: 60 * 60 * 1000,
+    max: 5,
+    standardHeaders: 'draft-8',
+    legacyHeaders: false,
+    handler: buildHandler(60 * 60),
+})
+
+// 4. Token tüketen uçlar (doğrulama, şifre sıfırlama): yalnızca başarısız denemeler sayılır
+export const createTokenLimiter = () => rateLimit({
+    windowMs: 60 * 60 * 1000,
+    max: 10,
+    skipSuccessfulRequests: true,
+    standardHeaders: 'draft-8',
+    legacyHeaders: false,
+    handler: buildHandler(60 * 60),
+})

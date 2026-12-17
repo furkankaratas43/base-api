@@ -64,6 +64,43 @@ export const authController = {
         }
     }),
 
+    verifyEmail: (async (req: Request, res: Response, next: NextFunction) => {
+        try {
+            await authService.verifyEmail(req.body.token);
+            responder.send(res, { data: { message: "E-posta adresiniz doğrulandı." } }, req);
+        } catch (error) {
+            next(error);
+        }
+    }),
+
+    // Hesabın var olup olmadığını belli etmemek için sonuç ne olursa olsun aynı yanıt döner
+    resendVerification: (async (req: Request, res: Response, next: NextFunction) => {
+        try {
+            await authService.resendVerification(req.body.email);
+            responder.accepted(res, { message: "Bu e-posta adresine ait doğrulanmamış bir hesap varsa yeni bir doğrulama bağlantısı gönderildi." }, req);
+        } catch (error) {
+            next(error);
+        }
+    }),
+
+    forgotPassword: (async (req: Request, res: Response, next: NextFunction) => {
+        try {
+            await authService.forgotPassword(req.body.email);
+            responder.accepted(res, { message: "Bu e-posta adresine ait bir hesap varsa şifre sıfırlama bağlantısı gönderildi." }, req);
+        } catch (error) {
+            next(error);
+        }
+    }),
+
+    resetPassword: (async (req: Request, res: Response, next: NextFunction) => {
+        try {
+            await authService.resetPassword(req.body.token, req.body.password);
+            responder.send(res, { data: { message: "Şifreniz güncellendi. Yeni şifrenizle giriş yapabilirsiniz." } }, req);
+        } catch (error) {
+            next(error);
+        }
+    }),
+
     logout: (async (req: Request, res:Response, next: NextFunction) => {
         try {
             const refreshToken = req.cookies?.[REFRESH_COOKIE];
